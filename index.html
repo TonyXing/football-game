@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>迷你足球对决</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      --cp-overlay: rgba(255, 255, 255, 0.8);
+      --cp-panel: rgba(255, 255, 255, 0.86);
+      --cp-panel-strong: rgba(255, 255, 255, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.55);
+      --cp-highlight: rgba(177, 31, 75, 0.12);
+      --cp-goal-post: #ffffff;
+      --cp-goal-net: rgba(255, 255, 255, 0.72);
+      --cp-stand: #6b7280;
+      --cp-stand-alt: #4b5563;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --cp-overlay: rgba(41, 41, 41, 0.88);
+      --cp-panel: rgba(41, 41, 41, 0.72);
+      --cp-panel-strong: rgba(41, 41, 41, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.04);
+      --cp-highlight: rgba(253, 142, 161, 0.12);
+      --cp-goal-post: #ffffff;
+      --cp-goal-net: rgba(255, 255, 255, 0.55);
+      --cp-stand: #52504e;
+      --cp-stand-alt: #3a3837;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--cp-bg);
+      color: var(--cp-text);
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero,
+    .panel {
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: 16px;
+      box-shadow:
+        0 0 2px color-mix(in srgb, var(--cp-text) 12%, transparent),
+        0 1px 2px color-mix(in srgb, var(--cp-text) 14%, transparent);
+    }
+
+    .hero {
+      padding: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 3vw, 2.7rem);
+    }
+
+    .hero p,
+    .subtle,
+    .tips li {
+      color: var(--cp-text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 1px solid var(--cp-border-strong);
+      border-radius: 0.625rem;
+      padding: 10px 16px;
+      font: inherit;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+      background: var(--cp-surface);
+      color: var(--cp-text);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: var(--cp-accent);
+    }
+
+    .primary {
+      background: var(--cp-accent);
+      color: var(--cp-accent-fg);
+      border-color: var(--cp-accent);
+    }
+
+    .primary:hover {
+      background: var(--cp-accent-hover);
+    }
+
+    .difficulty {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 0.625rem;
+      border: 1px solid var(--cp-border);
+      background: var(--cp-surface);
+      color: var(--cp-text-muted);
+      font-size: 0.95rem;
+    }
+
+    .difficulty select {
+      font: inherit;
+      color: var(--cp-text);
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      border-radius: 0.625rem;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.25fr) minmax(280px, 1fr);
+      gap: 20px;
+    }
+
+    .stage {
+      padding: 18px;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 0.625rem;
+      background: var(--cp-surface-soft);
+      border: 1px solid var(--cp-border);
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.55rem;
+      margin-top: 6px;
+      color: var(--cp-accent);
+    }
+
+    canvas {
+      width: 100%;
+      display: block;
+      background: var(--cp-bg-elevated);
+      border: 1px solid var(--cp-border);
+      border-radius: 16px;
+    }
+
+    .sidebar {
+      display: grid;
+      gap: 20px;
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.15rem;
+    }
+
+    .tips {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .legend {
+      display: grid;
+      gap: 10px;
+    }
+
+    .chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 0.625rem;
+      background: var(--cp-surface-soft);
+      border: 1px solid var(--cp-border);
+    }
+
+    .chip strong {
+      color: var(--cp-text);
+    }
+
+    .feed {
+      display: grid;
+      gap: 10px;
+      max-height: 220px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .feed-entry {
+      padding: 10px 12px;
+      border-radius: 0.625rem;
+      border: 1px solid var(--cp-border);
+      background: var(--cp-surface-soft);
+      color: var(--cp-text-muted);
+    }
+
+    .status {
+      padding: 12px 14px;
+      border-radius: 0.625rem;
+      background: var(--cp-accent-soft);
+      color: var(--cp-text);
+      border: 1px solid var(--cp-border);
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--cp-text-soft);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 920px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div>
+        <p class="subtle">单文件 HTML 足球小游戏</p>
+        <h1>迷你足球对决</h1>
+        <p>用键盘控球、射门，在 60 秒内比 AI 打进更多进球。</p>
+      </div>
+      <div class="controls">
+        <label class="difficulty" for="difficultySelect">
+          <span>难度</span>
+          <select id="difficultySelect">
+            <option value="easy">简单</option>
+            <option value="normal" selected>普通</option>
+            <option value="hard">困难</option>
+            <option value="expert">专家</option>
+          </select>
+        </label>
+        <button id="startButton" class="primary">开始 / 暂停</button>
+        <button id="resetButton">重新开球</button>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div class="panel stage">
+        <div class="scoreboard">
+          <div class="stat">
+            你的比分
+            <strong id="playerScore">0</strong>
+          </div>
+          <div class="stat">
+            剩余时间
+            <strong id="clock">60</strong>
+          </div>
+          <div class="stat">
+            AI 比分
+            <strong id="cpuScore">0</strong>
+          </div>
+        </div>
+
+        <canvas id="pitch" width="1060" height="660" aria-label="足球比赛场地"></canvas>
+      </div>
+
+      <aside class="sidebar">
+        <section class="panel">
+          <h2>操作说明</h2>
+          <ul class="tips">
+            <li>方向键或 WASD：移动球员。</li>
+            <li>空格：射门。越靠近球门命中率越高，禁区外容易打偏。</li>
+            <li>C 键：靠近对手带球时抢球。</li>
+            <li>X 键：传球给队友，控制自动切换到接球队员。</li>
+            <li>V 键：未持球时手动切换控制的队员。</li>
+            <li>定位球：轮到你时按空格主罚，AI 会自动开球。</li>
+            <li>开始 / 暂停：随时切换比赛状态。</li>
+            <li>60 秒结束时进球多的一方获胜，比分相同则进入点球大战。</li>
+          </ul>
+        </section>
+
+        <section class="panel">
+          <h2>比赛状态</h2>
+          <div id="status" class="status">点击“开始 / 暂停”开始比赛。</div>
+        </section>
+
+        <section class="panel">
+          <h2>场上角色</h2>
+          <div class="legend">
+            <div class="chip"><span>你的球队</span><strong>2 名球员</strong></div>
+            <div class="chip"><span>AI 球队</span><strong>2 名球员</strong></div>
+            <div class="chip"><span>控制标记</span><strong>脚下圆环</strong></div>
+            <div class="chip"><span>我方守门员</span><strong>左门线防守</strong></div>
+            <div class="chip"><span>AI 守门员</span><strong>右门线防守</strong></div>
+            <div class="chip"><span>比赛用球</span><strong>2026 世界杯风格</strong></div>
+            <div class="chip"><span>目标</span><strong>把球踢进右侧球门</strong></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>赛事播报</h2>
+          <div id="feed" class="feed"></div>
+        </section>
+      </aside>
+    </section>
+
+    <div class="footer">保存为本地文件后，直接在浏览器中打开即可游玩。</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("pitch");
+    const ctx = canvas.getContext("2d");
+    const playerScoreEl = document.getElementById("playerScore");
+    const cpuScoreEl = document.getElementById("cpuScore");
+    const clockEl = document.getElementById("clock");
+    const statusEl = document.getElementById("status");
+    const feedEl = document.getElementById("feed");
+    const startButton = document.getElementById("startButton");
+    const resetButton = document.getElementById("resetButton");
+    const difficultySelect = document.getElementById("difficultySelect");
+
+    // Each level tunes the CPU outfielder, both goalkeepers and the
+    // penalty-shootout duel.
+    const DIFFICULTIES = {
+      easy: {
+        label: "简单",
+        cpuSpeed: 0.70,
+        cpuHold: 0.95,
+        shootRange: 0.44,
+        keeperSpeed: 0.32,
+        keeperLag: 0.52,
+        keeperReach: -2,
+        saveChance: 0.42,
+        saveTolerance: 0.30,
+        aiShotSpread: 0.42,
+        aiKeeperGuess: 0,
+        tackleDelay: 1.5,
+        tackleChance: 0.35
+      },
+      normal: {
+        label: "普通",
+        cpuSpeed: 0.92,
+        cpuHold: 0.62,
+        shootRange: 0.34,
+        keeperSpeed: 0.44,
+        keeperLag: 0.72,
+        keeperReach: 2,
+        saveChance: 0.50,
+        saveTolerance: 0.34,
+        aiShotSpread: 0.62,
+        aiKeeperGuess: 0.16,
+        tackleDelay: 1.05,
+        tackleChance: 0.5
+      },
+      hard: {
+        label: "困难",
+        cpuSpeed: 1.06,
+        cpuHold: 0.45,
+        shootRange: 0.27,
+        keeperSpeed: 0.58,
+        keeperLag: 0.86,
+        keeperReach: 6,
+        saveChance: 0.62,
+        saveTolerance: 0.42,
+        aiShotSpread: 0.82,
+        aiKeeperGuess: 0.34,
+        tackleDelay: 0.75,
+        tackleChance: 0.65
+      },
+      expert: {
+        label: "专家",
+        cpuSpeed: 1.18,
+        cpuHold: 0.32,
+        shootRange: 0.21,
+        keeperSpeed: 0.72,
+        keeperLag: 0.95,
+        keeperReach: 10,
+        saveChance: 0.74,
+        saveTolerance: 0.50,
+        aiShotSpread: 0.95,
+        aiKeeperGuess: 0.52,
+        tackleDelay: 0.5,
+        tackleChance: 0.8
+      }
+    };
+
+    function difficulty() {
+      return DIFFICULTIES[state.difficulty] || DIFFICULTIES.normal;
+    }
+
+    // Your own goalkeeper is not affected by the difficulty setting: only the
+    // opponent (CPU outfielders and the CPU keeper) gets stronger.
+    const PLAYER_KEEPER = { keeperSpeed: 0.44, keeperLag: 0.72, keeperReach: 2 };
+
+    function keeperSkill(keeper) {
+      return keeper === state.playerGoalkeeper ? PLAYER_KEEPER : difficulty();
+    }
+
+    // The playable pitch keeps its original 900x520 size. The canvas is
+    // larger so spectator stands can be drawn around the pitch.
+    const field = {
+      width: 900,
+      height: 520,
+      goalTop: 140,
+      goalBottom: 380
+    };
+
+    // Markings derived from the goal so the boxes always frame it correctly.
+    const markings = {
+      goalLineLeft: 24,
+      goalLineRight: 900 - 24,
+      boxDepth: 132,
+      boxHalfHeight: 195,
+      sixYardDepth: 48,
+      sixYardHalfHeight: 150,
+      spotDistance: 92,
+      arcRadius: 66
+    };
+
+    const arena = {
+      offsetX: (canvas.width - field.width) / 2,
+      offsetY: (canvas.height - field.height) / 2
+    };
+
+    const colors = {};
+
+    function loadColors() {
+      const styles = getComputedStyle(document.documentElement);
+      const success = styles.getPropertyValue("--cp-success").trim();
+      const surface = styles.getPropertyValue("--cp-surface").trim();
+      const elevated = styles.getPropertyValue("--cp-bg-elevated").trim();
+      colors.bg = `color-mix(in srgb, ${success} 24%, ${elevated} 76%)`;
+      colors.pitch = `color-mix(in srgb, ${success} 56%, ${surface} 44%)`;
+      colors.line = styles.getPropertyValue("--cp-text").trim();
+      colors.text = styles.getPropertyValue("--cp-text").trim();
+      colors.player = styles.getPropertyValue("--cp-accent").trim();
+      colors.playerTrim = styles.getPropertyValue("--cp-accent-fg").trim();
+      colors.cpu = styles.getPropertyValue("--cp-warning").trim();
+      colors.cpuTrim = styles.getPropertyValue("--cp-text").trim();
+      colors.keeper = styles.getPropertyValue("--cp-link").trim();
+      colors.keeperTrim = styles.getPropertyValue("--cp-accent-fg").trim();
+      // Body tones for the human-looking figures.
+      colors.skin = `color-mix(in srgb, ${styles.getPropertyValue("--cp-warning").trim()} 46%, ${surface} 54%)`;
+      colors.skinShade = `color-mix(in srgb, ${styles.getPropertyValue("--cp-warning").trim()} 62%, ${styles.getPropertyValue("--cp-text").trim()} 38%)`;
+      colors.hair = styles.getPropertyValue("--cp-text").trim();
+      colors.boot = styles.getPropertyValue("--cp-text").trim();
+      colors.ball = styles.getPropertyValue("--cp-surface").trim();
+      colors.ballAccent = styles.getPropertyValue("--cp-link").trim();
+      colors.ballAccent2 = styles.getPropertyValue("--cp-accent").trim();
+      colors.shadow = styles.getPropertyValue("--cp-border").trim();
+      colors.goal = styles.getPropertyValue("--cp-goal-post").trim();
+      colors.goalNet = styles.getPropertyValue("--cp-goal-net").trim();
+      colors.stand = styles.getPropertyValue("--cp-stand").trim();
+      colors.standAlt = styles.getPropertyValue("--cp-stand-alt").trim();
+      colors.crowd = styles.getPropertyValue("--cp-accent").trim();
+      colors.crowdAlt = styles.getPropertyValue("--cp-warning").trim();
+      colors.crowdCool = styles.getPropertyValue("--cp-link").trim();
+      colors.center = `color-mix(in srgb, ${surface} 34%, ${success} 66%)`;
+      colors.panel = `color-mix(in srgb, ${success} 47%, ${surface} 53%)`;
+    }
+
+    loadColors();
+
+    const keys = new Set();
+    const state = {
+      running: false,
+      finished: false,
+      difficulty: "normal",
+      timer: 60,
+      lastTime: 0,
+      playerScore: 0,
+      cpuScore: 0,
+      // Two outfield players per side. `player` / `cpu` always point at the
+      // currently controlled / ball-chasing member of each squad.
+      playerTeam: [
+        createPlayer(210, field.height / 2 - 90, 22),
+        createPlayer(210, field.height / 2 + 90, 22)
+      ],
+      cpuTeam: [
+        createPlayer(field.width - 210, field.height / 2 - 90, 22),
+        createPlayer(field.width - 210, field.height / 2 + 90, 22)
+      ],
+      player: null,
+      cpu: null,
+      playerGoalkeeper: createPlayer(56, field.height / 2, 20),
+      cpuGoalkeeper: createPlayer(field.width - 56, field.height / 2, 20),
+      ball: {
+        x: field.width / 2,
+        y: field.height / 2,
+        vx: 0,
+        vy: 0,
+        radius: 15
+      },
+      ballCornerHold: 0,
+      lastTouch: "player",
+      setPiece: null,
+      shootout: null,
+      possession: null,
+      stealCooldown: 0,
+      ballFreeTimer: 0,
+      aiHoldTimer: 0,
+      aiTackleTimer: 0,
+      passTarget: null,
+      passCooldown: 0,
+      feed: []
+    };
+
+    state.player = state.playerTeam[0];
+    state.cpu = state.cpuTeam[0];
+
+    function playerSquad() {
+      return state.playerTeam.concat([state.playerGoalkeeper]);
+    }
+
+    function cpuSquad() {
+      return state.cpuTeam.concat([state.cpuGoalkeeper]);
+    }
+
+    function outfielders() {
+      return state.playerTeam.concat(state.cpuTeam);
+    }
+
+    function teammateOf(member) {
+      const squad = state.playerTeam.includes(member) ? state.playerTeam : state.cpuTeam;
+      return squad.find((m) => m !== member) || member;
+    }
+
+    // Whichever player-team member the user is steering right now.
+    function setControlledPlayer(member) {
+      if (!state.playerTeam.includes(member)) {
+        return;
+      }
+      state.player = member;
+    }
+
+    function createPlayer(x, y, radius) {
+      return {
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        radius,
+        speed: 265,
+        kickCooldown: 0,
+        diveTimer: 0,
+        diveDuration: 0.6,
+        facingX: 1,
+        facingY: 0
+      };
+    }
+
+    function addFeed(message) {
+      state.feed.unshift(message);
+      state.feed = state.feed.slice(0, 8);
+      feedEl.innerHTML = state.feed
+        .map((entry) => `<div class="feed-entry">${entry}</div>`)
+        .join("");
+    }
+
+    function setStatus(message) {
+      statusEl.textContent = message;
+    }
+
+    function resetPositions() {
+      const rowOffsets = [-90, 90];
+      state.playerTeam.forEach((member, index) => {
+        member.x = index === 0 ? 210 : 330;
+        member.y = field.height / 2 + rowOffsets[index];
+        member.vx = 0;
+        member.vy = 0;
+        member.facingX = 1;
+        member.facingY = 0;
+        member.kickCooldown = 0;
+      });
+      state.cpuTeam.forEach((member, index) => {
+        member.x = index === 0 ? field.width - 210 : field.width - 330;
+        member.y = field.height / 2 + rowOffsets[index];
+        member.vx = 0;
+        member.vy = 0;
+        member.facingX = -1;
+        member.facingY = 0;
+        member.kickCooldown = 0;
+      });
+      state.player = state.playerTeam[0];
+      state.cpu = state.cpuTeam[0];
+
+      state.playerGoalkeeper.x = 56;
+      state.playerGoalkeeper.y = field.height / 2;
+      state.playerGoalkeeper.vx = 0;
+      state.playerGoalkeeper.vy = 0;
+      state.playerGoalkeeper.facingX = 1;
+      state.playerGoalkeeper.facingY = 0;
+      state.playerGoalkeeper.kickCooldown = 0;
+
+      state.cpuGoalkeeper.x = field.width - 56;
+      state.cpuGoalkeeper.y = field.height / 2;
+      state.cpuGoalkeeper.vx = 0;
+      state.cpuGoalkeeper.vy = 0;
+      state.cpuGoalkeeper.facingX = -1;
+      state.cpuGoalkeeper.facingY = 0;
+      state.cpuGoalkeeper.kickCooldown = 0;
+
+      state.ball.x = field.width / 2;
+      state.ball.y = field.height / 2;
+      state.ball.vx = (Math.random() - 0.5) * 70;
+      state.ball.vy = (Math.random() - 0.5) * 70;
+      state.ballCornerHold = 0;
+      state.setPiece = null;
+      state.shootout = null;
+      state.possession = null;
+      state.stealCooldown = 0;
+      state.ballFreeTimer = 0;
+      state.aiHoldTimer = 0;
+      state.aiTackleTimer = 0;
+      state.passTarget = null;
+      state.passCooldown = 0;
+    }
+
+    function resetGame() {
+      if (difficultySelect && DIFFICULTIES[difficultySelect.value]) {
+        state.difficulty = difficultySelect.value;
+      }
+      state.timer = 60;
+      state.playerScore = 0;
+      state.cpuScore = 0;
+      state.finished = false;
+      updateScoreboard();
+      addFeed("新比赛已开球。");
+      setStatus("比赛重置完成，准备进攻。");
+      resetPositions();
+      draw();
+    }
+
+    function updateScoreboard() {
+      playerScoreEl.textContent = String(state.playerScore);
+      cpuScoreEl.textContent = String(state.cpuScore);
+      clockEl.textContent = String(Math.max(0, Math.ceil(state.timer)));
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function handlePlayerMovement(delta) {
+      let dx = 0;
+      let dy = 0;
+      if (keys.has("arrowup") || keys.has("w")) dy -= 1;
+      if (keys.has("arrowdown") || keys.has("s")) dy += 1;
+      if (keys.has("arrowleft") || keys.has("a")) dx -= 1;
+      if (keys.has("arrowright") || keys.has("d")) dx += 1;
+
+      const length = Math.hypot(dx, dy) || 1;
+      const nx = dx / length;
+      const ny = dy / length;
+      state.player.vx = nx * state.player.speed;
+      state.player.vy = ny * state.player.speed;
+
+      if (dx !== 0 || dy !== 0) {
+        state.player.facingX = nx;
+        state.player.facingY = ny;
+      }
+
+      state.player.x += state.player.vx * delta;
+      state.player.y += state.player.vy * delta;
+    }
+
+    function moveTowards(member, target, delta, speedScale) {
+      const dx = target.x - member.x;
+      const dy = target.y - member.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const nx = dx / distance;
+      const ny = dy / distance;
+      const speed = member.speed * speedScale;
+      member.vx = nx * speed;
+      member.vy = ny * speed;
+      if (distance > 4) {
+        member.facingX = nx;
+        member.facingY = ny;
+      }
+      member.x += member.vx * delta;
+      member.y += member.vy * delta;
+    }
+
+    // The squad member nearest the ball chases it; the other one holds a
+    // supporting position so a pass is always available.
+    function nearestToBall(squad) {
+      let best = squad[0];
+      let bestDistance = Infinity;
+      for (const member of squad) {
+        const d = Math.hypot(state.ball.x - member.x, state.ball.y - member.y);
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = member;
+        }
+      }
+      return best;
+    }
+
+    function handleCpuMovement(delta) {
+      const ball = state.ball;
+      const cfg = difficulty();
+      const chaser = state.possession && state.cpuTeam.includes(state.possession)
+        ? state.possession
+        : nearestToBall(state.cpuTeam);
+      state.cpu = chaser;
+
+      const defending = !!state.possession && isPlayerTeam(state.possession);
+      for (const cpu of state.cpuTeam) {
+        let target;
+        let speedScale = cfg.cpuSpeed;
+        if (state.possession === cpu) {
+          // Carrying: drive diagonally at the player's goal mouth so the
+          // shooting angle keeps improving.
+          const aim = goalAimPoint(cpu, 0);
+          target = { x: aim.x + 90, y: cpu.y + (aim.y - cpu.y) * 0.55 };
+        } else if (cpu === chaser) {
+          // Always press: when the user is carrying, close him down so a
+          // tackle becomes possible; otherwise race for the loose ball.
+          target = defending
+            ? { x: state.possession.x, y: state.possession.y }
+            : { x: ball.x, y: ball.y };
+        } else if (defending) {
+          // Second man drops between the ball and the CPU goal.
+          target = {
+            x: clamp(ball.x + 150, field.width * 0.42, field.width - 110),
+            y: clamp(field.height / 2 + (ball.y - field.height / 2) * 0.6, 60, field.height - 60)
+          };
+          speedScale *= 0.9;
+        } else {
+          // Support run: offer a forward outlet for a pass.
+          const supportY = ball.y < field.height / 2
+            ? field.height / 2 + 110
+            : field.height / 2 - 110;
+          target = { x: clamp(ball.x - 120, 140, field.width - 160), y: supportY };
+          speedScale *= 0.86;
+        }
+        moveTowards(cpu, target, delta, speedScale);
+      }
+    }
+
+    // The team-mate the user is NOT steering makes its own supporting run.
+    function handleTeammateMovement(delta) {
+      const mate = teammateOf(state.player);
+      if (mate === state.player) {
+        return;
+      }
+      if (state.possession === mate) {
+        moveTowards(mate, { x: field.width - 60, y: field.height / 2 }, delta, 0.9);
+        return;
+      }
+      const ball = state.ball;
+      const supportY = ball.y < field.height / 2
+        ? field.height / 2 + 105
+        : field.height / 2 - 105;
+      const target = { x: clamp(ball.x + 150, 120, field.width - 150), y: supportY };
+      moveTowards(mate, target, delta, 0.82);
+    }
+
+    function handleGoalkeeperMovement(keeper, targetX, facingX, delta) {
+      const trackingY = clamp(state.ball.y, field.goalTop + 26, field.goalBottom - 26);
+      // Reaction lag: the keeper trails the ball instead of tracking it exactly.
+      const skill = keeperSkill(keeper);
+      const distanceY = (trackingY - keeper.y) * skill.keeperLag;
+      // Goalkeepers are slightly slower during regular play. Shootout
+      // movement is rendered and controlled separately, so it is unchanged.
+      const maxStep = keeper.speed * skill.keeperSpeed * delta;
+      const step = clamp(distanceY, -maxStep, maxStep);
+      keeper.vx = 0;
+      keeper.vy = step / Math.max(delta, 0.0001);
+      keeper.x = targetX;
+      keeper.y += step;
+      keeper.y = clamp(keeper.y, field.goalTop + 24, field.goalBottom - 24);
+      keeper.facingX = facingX;
+      keeper.facingY = Math.sign(distanceY) || 0;
+    }
+
+    function keepPlayerInBounds(player) {
+      player.x = clamp(player.x, player.radius + 20, field.width - player.radius - 20);
+      player.y = clamp(player.y, player.radius + 20, field.height - player.radius - 20);
+    }
+
+    function applyAntiCornerCamping(player) {
+      const corners = [
+        { x: 20, y: 20 },
+        { x: field.width - 20, y: 20 },
+        { x: 20, y: field.height - 20 },
+        { x: field.width - 20, y: field.height - 20 }
+      ];
+      const minCornerDistance = player.radius + 40;
+      for (const corner of corners) {
+        const dx = player.x - corner.x;
+        const dy = player.y - corner.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance >= minCornerDistance) {
+          continue;
+        }
+        const nx = dx / distance;
+        const ny = dy / distance;
+        const push = minCornerDistance - distance;
+        player.x += nx * push;
+        player.y += ny * push;
+        player.vx += nx * 40;
+        player.vy += ny * 40;
+      }
+      keepPlayerInBounds(player);
+    }
+
+    // `aim` is an optional {x, y} target. Without it the kick follows the
+    // player's facing direction (used by the human player).
+    // `options.shot` applies distance-based accuracy: the further out the
+    // striker is, the more the shot drifts off target.
+    function kickBall(player, power, aim, options) {
+      const controlsBall = state.possession === player;
+      if (player.kickCooldown > 0) {
+        return false;
+      }
+
+      if (aim) {
+        const adx = aim.x - player.x;
+        const ady = aim.y - player.y;
+        const alen = Math.hypot(adx, ady) || 1;
+        player.facingX = adx / alen;
+        player.facingY = ady / alen;
+      }
+
+      const facingX = Math.abs(player.facingX) + Math.abs(player.facingY) > 0
+        ? player.facingX
+        : isPlayerTeam(player) ? 1 : -1;
+      const facingY = Math.abs(player.facingX) + Math.abs(player.facingY) > 0
+        ? player.facingY
+        : 0;
+      const dx = controlsBall ? facingX : state.ball.x - player.x;
+      const dy = controlsBall ? facingY : state.ball.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (!controlsBall && distance > player.radius + state.ball.radius + 14) {
+        return false;
+      }
+      let nx = distance > 0 ? dx / distance : facingX;
+      let ny = distance > 0 ? dy / distance : facingY;
+
+      // Shooting from distance is much less reliable than a close-range finish.
+      if (options && options.shot) {
+        // Two samples give a triangular spread: small errors are common,
+        // wild misses are rare.
+        const noise = (Math.random() + Math.random() - 1);
+        const wobble = (1 - shotAccuracy(player)) * 2.2 * noise;
+        const cos = Math.cos(wobble);
+        const sin = Math.sin(wobble);
+        const rx = nx * cos - ny * sin;
+        const ry = nx * sin + ny * cos;
+        nx = rx;
+        ny = ry;
+        player.facingX = rx;
+        player.facingY = ry;
+      }
+
+      const kickX = options && options.shot ? nx : facingX;
+      const kickY = options && options.shot ? ny : facingY;
+      let vx = (nx + kickX * 0.8) * power;
+      let vy = (ny + kickY * 0.8) * power;
+
+      // Prevent shooting the ball into one's own goal.
+      const team = isPlayerTeam(player) ? "player" : "cpu";
+      const nearOwnGoal = team === "player" ? player.x < 260 : player.x > field.width - 260;
+      const headingTowardOwnGoal = team === "player" ? vx < 0 : vx > 0;
+      if (nearOwnGoal && headingTowardOwnGoal) {
+        vx = team === "player" ? Math.abs(vx) * 0.5 : -Math.abs(vx) * 0.5;
+      }
+
+      if (controlsBall) {
+        state.ball.x = player.x + nx * (player.radius + state.ball.radius + 8);
+        state.ball.y = player.y + ny * (player.radius + state.ball.radius + 8);
+        state.ball.vx = vx;
+        state.ball.vy = vy;
+      } else {
+        state.ball.vx += vx;
+        state.ball.vy += vy;
+      }
+      state.possession = null;
+      // Stop the kicker from instantly re-collecting the ball, which would
+      // overwrite the shot velocity via updateCarriedBall().
+      state.ballFreeTimer = 0.42;
+      state.lastTouch = isPlayerTeam(player) ? "player" : "cpu";
+      player.kickCooldown = 0.34;
+      return true;
+    }
+
+    // Pick a spot inside the opponent goal so the AI can shoot diagonally
+    // instead of only straight along its facing direction.
+    function goalAimPoint(member, accuracy) {
+      const attackingRight = isPlayerTeam(member);
+      const goalX = attackingRight ? field.width - 12 : 12;
+      const inset = 26;
+      const top = field.goalTop + inset;
+      const bottom = field.goalBottom - inset;
+      const centre = (top + bottom) / 2;
+      // Higher accuracy aims closer to the posts; lower accuracy sprays.
+      const spread = (bottom - top) / 2;
+      const target = centre + (Math.random() * 2 - 1) * spread;
+      const miss = (1 - accuracy) * spread * 1.15 * (Math.random() * 2 - 1);
+      return { x: goalX, y: clamp(target + miss, top - 30, bottom + 30) };
+    }
+
+    function distanceToOpponentGoal(member) {
+      const goalX = isPlayerTeam(member) ? field.width : 0;
+      return Math.hypot(goalX - member.x, field.height / 2 - member.y);
+    }
+
+    // 0..1 finishing accuracy. Inside the six-yard box a shot is almost
+    // guaranteed to go where you aim; from outside the penalty box it sprays.
+    function shotAccuracy(member) {
+      const distance = distanceToOpponentGoal(member);
+      const nearRange = markings.sixYardDepth + 40;
+      const farRange = markings.boxDepth + 300;
+      if (distance <= nearRange) {
+        return 1;
+      }
+      const t = clamp((distance - nearRange) / (farRange - nearRange), 0, 1);
+      // Squared falloff so accuracy drops off sharply once you leave the box.
+      return clamp(1 - t * t * 0.94, 0.06, 1);
+    }
+
+    // The CPU only pulls the trigger once it is inside its difficulty's
+    // shooting range - stronger opponents work the ball closer to the goal.
+    function hasShootingLane(member) {
+      const range = isPlayerTeam(member) ? 0.38 : difficulty().shootRange;
+      return distanceToOpponentGoal(member) < field.width * range;
+    }
+
+    function startSetPiece(type, team, x, y) {
+      if (state.setPiece || state.finished) {
+        return;
+      }
+      state.possession = null;
+
+      if (type === "边线球" && team === "player") {
+        state.player.x = clamp(x + 28, state.player.radius + 20, field.width - state.player.radius - 20);
+        state.player.y = clamp(y, state.player.radius + 20, field.height - state.player.radius - 20);
+        state.player.facingX = state.player.x < field.width / 2 ? 1 : -1;
+        state.player.facingY = 0;
+        state.player.kickCooldown = 0;
+        state.ball.x = state.player.x + state.player.facingX * (state.player.radius + state.ball.radius + 2);
+        state.ball.y = state.player.y;
+        state.ball.vx = 0;
+        state.ball.vy = 0;
+        state.lastTouch = "player";
+        setStatus("你方界外球：已到球旁，可带球或按空格射门。");
+        addFeed("你方界外球快速重启。");
+        return;
+      }
+
+      state.setPiece = { type, team, x, y, elapsed: 0 };
+      state.ball.x = x;
+      state.ball.y = y;
+      state.ball.vx = 0;
+      state.ball.vy = 0;
+      setStatus(`${team === "player" ? "你方" : "AI"}获得${type}。`);
+      addFeed(`${team === "player" ? "你方" : "AI"}获得${type}。`);
+    }
+
+    function takeSetPiece() {
+      if (!state.setPiece) {
+        return false;
+      }
+      const piece = state.setPiece;
+      const direction = piece.team === "player" ? 1 : -1;
+      let power = 260;
+      let aimY = piece.y;
+      if (piece.type === "角球") {
+        aimY = field.height / 2;
+        power = 285;
+      }
+      state.ball.vx = direction * power;
+      state.ball.vy = (aimY - piece.y) * 1.4;
+      state.lastTouch = piece.team;
+      state.setPiece = null;
+      setStatus("比赛继续进行。");
+      return true;
+    }
+
+    function startShootout() {
+      resetPositions();
+      state.shootout = {
+        playerScore: 0,
+        cpuScore: 0,
+        round: 0,
+        turn: "player",
+        elapsed: 0,
+        aimX: 0,
+        aimY: 0,
+        keeperAimX: 0,
+        keeperAimY: 0,
+        animation: null
+      };
+      state.timer = 0;
+      state.setPiece = null;
+      setStatus("60 秒战平，进入点球大战！按空格主罚。");
+      addFeed("常规时间结束，点球大战开始。");
+    }
+
+    function takePenalty(team) {
+      if (!state.shootout || state.shootout.turn !== team) {
+        return false;
+      }
+      const cfg = difficulty();
+      const spread = cfg.aiShotSpread;
+      const shootX = team === "player"
+        ? state.shootout.aimX
+        : (Math.random() * 2 - 1) * spread;
+      const shootY = team === "player"
+        ? state.shootout.aimY
+        : (Math.random() * 2 - 1) * spread;
+      // When the player shoots, the AI keeper guesses. On higher levels it
+      // sometimes reads the shot exactly.
+      const aiReadsShot = Math.random() < cfg.aiKeeperGuess;
+      const keeperX = team === "player"
+        ? (aiReadsShot ? shootX : (Math.random() * 2 - 1) * 0.85)
+        : state.shootout.keeperAimX;
+      const keeperY = team === "player"
+        ? (aiReadsShot ? shootY : (Math.random() * 2 - 1) * 0.85)
+        : state.shootout.keeperAimY;
+      const aimedAtSameSpot =
+        Math.hypot(shootX - keeperX, shootY - keeperY) < cfg.saveTolerance;
+      const saved = aimedAtSameSpot && Math.random() < cfg.saveChance;
+      state.shootout.animation = {
+        team,
+        elapsed: 0,
+        // Faster penalty strike than before.
+        duration: 0.42,
+        shootX,
+        shootY,
+        keeperX,
+        keeperY,
+        saved
+      };
+      state.shootout.elapsed = 0;
+      setStatus(team === "player" ? "射门中……" : "AI 正在踢球，守门员准备扑救！");
+      return true;
+    }
+
+    function resolvePenaltyAnimation() {
+      const shootout = state.shootout;
+      const animation = shootout.animation;
+      if (!animation) {
+        return;
+      }
+      const { team, saved } = animation;
+      if (!saved) {
+        if (team === "player") {
+          shootout.playerScore += 1;
+        } else {
+          shootout.cpuScore += 1;
+        }
+      }
+      addFeed(`${team === "player" ? "你方" : "AI"}点球${saved ? "被扑出" : "命中"}。`);
+      shootout.animation = null;
+      shootout.turn = team === "player" ? "cpu" : "player";
+      shootout.elapsed = 0;
+      shootout.aimX = 0;
+      shootout.aimY = 0;
+      shootout.keeperAimX = 0;
+      shootout.keeperAimY = 0;
+
+      if (team === "cpu") {
+        shootout.round += 1;
+      }
+      const roundsComplete = shootout.round >= 5;
+      const decidedAfterRounds =
+        roundsComplete &&
+        shootout.playerScore !== shootout.cpuScore &&
+        shootout.turn === "player";
+      if (
+        decidedAfterRounds ||
+        (shootout.round > 5 && shootout.playerScore !== shootout.cpuScore)
+      ) {
+        finishShootout();
+      } else {
+        setStatus(`${shootout.turn === "player" ? "你方" : "AI"}准备主罚点球。`);
+      }
+    }
+
+    function finishShootout() {
+      const playerWon = state.shootout.playerScore > state.shootout.cpuScore;
+      state.finished = true;
+      state.running = false;
+      setStatus(`点球大战结束：${playerWon ? "你赢了！" : "AI 获胜。"}`);
+      addFeed(`点球大战比分 ${state.shootout.playerScore}-${state.shootout.cpuScore}。`);
+    }
+
+    function separateBallFromPlayer(player) {
+      const dx = state.ball.x - player.x;
+      const dy = state.ball.y - player.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const minDistance = player.radius + state.ball.radius;
+      if (distance >= minDistance) {
+        return;
+      }
+
+      const overlap = minDistance - distance;
+      const nx = dx / distance;
+      const ny = dy / distance;
+      state.ball.x += nx * overlap;
+      state.ball.y += ny * overlap;
+      state.ball.vx += player.vx * 0.06 + nx * 28;
+      state.ball.vy += player.vy * 0.06 + ny * 28;
+      state.lastTouch = isPlayerTeam(player) ? "player" : "cpu";
+    }
+
+    function isPlayerTeam(member) {
+      return state.playerTeam.includes(member) || member === state.playerGoalkeeper;
+    }
+
+    function isGoalkeeper(member) {
+      return member === state.playerGoalkeeper || member === state.cpuGoalkeeper;
+    }
+
+    function setPossession(member) {
+      state.possession = member;
+      state.ball.vx = member.vx;
+      state.ball.vy = member.vy;
+      state.lastTouch = isPlayerTeam(member) ? "player" : "cpu";
+      // Whoever on your team ends up with the ball becomes the controlled
+      // player, so a completed pass hands you the receiver.
+      if (state.playerTeam.includes(member)) {
+        setControlledPlayer(member);
+        state.passTarget = null;
+      }
+    }
+
+    function updateCarriedBall() {
+      if (!state.possession) {
+        return;
+      }
+      const carrier = state.possession;
+      const direction = carrier.facingX || (isPlayerTeam(carrier) ? 1 : -1);
+      state.ball.x = carrier.x + direction * (carrier.radius + state.ball.radius - 2);
+      state.ball.y = carrier.y + (carrier.facingY || 0) * 4;
+      state.ball.vx = carrier.vx;
+      state.ball.vy = carrier.vy;
+      state.lastTouch = isPlayerTeam(carrier) ? "player" : "cpu";
+    }
+
+    function tryAcquirePossession(member) {
+      if (state.possession || state.ballFreeTimer > 0) {
+        return;
+      }
+      const distance = Math.hypot(state.ball.x - member.x, state.ball.y - member.y);
+      if (distance <= member.radius + state.ball.radius + 12) {
+        setPossession(member);
+      }
+    }
+
+    // Pass to the other outfielder. Control follows the ball, so the user
+    // immediately steers whoever is receiving it.
+    function passBall() {
+      if (state.passCooldown > 0 || !state.possession) {
+        return false;
+      }
+      const carrier = state.possession;
+      if (!state.playerTeam.includes(carrier)) {
+        return false;
+      }
+      const mate = teammateOf(carrier);
+      if (mate === carrier) {
+        return false;
+      }
+      // Lead the pass slightly so the receiver runs onto the ball.
+      const lead = {
+        x: mate.x + mate.vx * 0.18,
+        y: mate.y + mate.vy * 0.18
+      };
+      const distance = Math.hypot(lead.x - carrier.x, lead.y - carrier.y);
+      const power = clamp(distance * 1.9, 220, 520);
+      carrier.kickCooldown = 0;
+      if (!kickBall(carrier, power, lead)) {
+        return false;
+      }
+      state.passTarget = mate;
+      state.passCooldown = 0.35;
+      // Control switches to the receiver right away.
+      setControlledPlayer(mate);
+      addFeed("传球！你已切换到接球队员。");
+      setStatus("接球中：你现在控制接球队员。");
+      return true;
+    }
+
+    function stealBall() {
+      if (state.stealCooldown > 0 || !state.possession) {
+        return false;
+      }
+      const carrier = state.possession;
+      if (isPlayerTeam(carrier)) {
+        return false;
+      }
+      // Any of your outfielders can make the tackle; you take over whoever does.
+      const tackler = state.playerTeam
+        .slice()
+        .sort(
+          (a, b) =>
+            Math.hypot(a.x - carrier.x, a.y - carrier.y) -
+            Math.hypot(b.x - carrier.x, b.y - carrier.y)
+        )[0];
+      const distance = Math.hypot(tackler.x - carrier.x, tackler.y - carrier.y);
+      if (distance > tackler.radius + carrier.radius + 24) {
+        return false;
+      }
+      setControlledPlayer(tackler);
+      setPossession(tackler);
+      state.stealCooldown = 0.5;
+      addFeed("抢断成功！你获得了球权。");
+      setStatus("抢断成功，继续带球或按空格射门。");
+      return true;
+    }
+
+    // The CPU must also be able to win the ball back: it presses the carrier
+    // and, once close enough for long enough, attempts a tackle.
+    function cpuAttemptTackle(delta) {
+      const carrier = state.possession;
+      if (!carrier || !isPlayerTeam(carrier) || isGoalkeeper(carrier)) {
+        state.aiTackleTimer = 0;
+        return;
+      }
+      const cfg = difficulty();
+      const tackler = state.cpuTeam
+        .slice()
+        .sort(
+          (a, b) =>
+            Math.hypot(a.x - carrier.x, a.y - carrier.y) -
+            Math.hypot(b.x - carrier.x, b.y - carrier.y)
+        )[0];
+      const distance = Math.hypot(tackler.x - carrier.x, tackler.y - carrier.y);
+      if (distance > tackler.radius + carrier.radius + 20) {
+        state.aiTackleTimer = 0;
+        return;
+      }
+      state.aiTackleTimer += delta;
+      if (state.aiTackleTimer < cfg.tackleDelay) {
+        return;
+      }
+      state.aiTackleTimer = 0;
+      if (Math.random() > cfg.tackleChance) {
+        return;
+      }
+      setPossession(tackler);
+      state.aiHoldTimer = 0;
+      addFeed("被对手抢断了！");
+      setStatus("对手抢断成功，按 C 键上抢把球夺回来。");
+    }
+
+    // Cosmetic only: makes the keeper throw itself out towards the ball. It
+    // never changes who ends up with the ball, so scoring rates are untouched.
+    function startKeeperDive(keeper, duration) {
+      if (keeper.diveTimer > 0) {
+        return;
+      }
+      keeper.diveDuration = duration;
+      keeper.diveTimer = duration;
+    }
+
+    // 0..1 how far through its dive the keeper currently is.
+    function keeperDiveProgress(keeper) {
+      if (!keeper.diveTimer || keeper.diveTimer <= 0) {
+        return 0;
+      }
+      const t = clamp(1 - keeper.diveTimer / keeper.diveDuration, 0, 1);
+      // Springs out quickly, then gets back up more slowly.
+      return Math.sin(Math.sqrt(t) * Math.PI);
+    }
+
+    function tryGoalkeeperIntercept(keeper) {
+      if (state.possession === keeper) {
+        return;
+      }
+      if (state.ballFreeTimer > 0 && keeper.kickCooldown > 0) {
+        return;
+      }
+      const distance = Math.hypot(state.ball.x - keeper.x, state.ball.y - keeper.y);
+      const ballSpeed = Math.hypot(state.ball.vx, state.ball.vy);
+      if (distance <= keeper.radius + state.ball.radius + keeperSkill(keeper).keeperReach) {
+        const previousCarrier = state.possession;
+        // Gathering a moving ball is a dive; picking up a dead ball is not.
+        if (ballSpeed > 90) {
+          startKeeperDive(keeper, 0.6);
+        }
+        setPossession(keeper);
+        if (previousCarrier && previousCarrier !== keeper) {
+          const isPlayerKeeper = keeper === state.playerGoalkeeper;
+          addFeed(isPlayerKeeper ? "我方守门员飞身扑出并没收了球！" : "AI 守门员飞身扑出并没收了球！");
+          setStatus(isPlayerKeeper ? "守门员没收球权，快速反击吧。" : "AI 守门员没收球权，重新组织进攻。");
+        }
+        return;
+      }
+      // Beaten by the shot: still throw itself at the ball so the keeper does
+      // not look frozen. Possession is deliberately not changed here.
+      const beatenReach = keeper.radius + state.ball.radius + 74;
+      const towardGoal = keeper === state.playerGoalkeeper ? state.ball.vx < -60 : state.ball.vx > 60;
+      if (distance <= beatenReach && ballSpeed > 260 && towardGoal) {
+        startKeeperDive(keeper, 0.55);
+      }
+    }
+
+    function releaseGoalkeeperBall(keeper) {
+      const direction = keeper === state.playerGoalkeeper ? 1 : -1;
+      const halfLine = field.width / 2;
+      const releaseDistance = 92;
+      const releaseX = keeper === state.playerGoalkeeper
+        ? Math.min(halfLine - 28, keeper.x + releaseDistance)
+        : Math.max(halfLine + 28, keeper.x - releaseDistance);
+
+      state.possession = null;
+      state.ball.x = releaseX;
+      state.ball.y = keeper.y;
+      state.ball.vx = direction * 220;
+      state.ball.vy = keeper.vy * 0.35;
+      state.lastTouch = keeper === state.playerGoalkeeper ? "player" : "cpu";
+      keeper.kickCooldown = 0.34;
+      setStatus(
+        keeper === state.playerGoalkeeper
+          ? "我方守门员向前扔出一段距离，继续组织进攻。"
+          : "AI 守门员向前扔出一段距离。"
+      );
+    }
+
+    function updateBall(delta) {
+      if (state.possession) {
+        updateCarriedBall();
+      } else {
+        state.ball.x += state.ball.vx * delta;
+        state.ball.y += state.ball.vy * delta;
+        state.ball.vx *= 0.992;
+        state.ball.vy *= 0.992;
+      }
+
+      const overlapsGoalLane =
+        state.ball.y + state.ball.radius >= field.goalTop &&
+        state.ball.y - state.ball.radius <= field.goalBottom;
+      if (state.ball.x + state.ball.radius >= field.width - 24 && overlapsGoalLane) {
+        state.playerScore += 1;
+        updateScoreboard();
+        addFeed("进球！你攻破了右侧球门。");
+        setStatus("漂亮的射门！继续保持压制。");
+        afterGoal();
+        return;
+      }
+
+      if (state.ball.x - state.ball.radius <= 24 && overlapsGoalLane) {
+        state.cpuScore += 1;
+        updateScoreboard();
+        addFeed("丢球了，AI 完成了一次反击。");
+        setStatus("AI 取得进球，抓紧时间扳平。");
+        afterGoal();
+        return;
+      }
+
+      const outsideTop = state.ball.y - state.ball.radius <= 18;
+      const outsideBottom = state.ball.y + state.ball.radius >= field.height - 18;
+      const outsideLeft = state.ball.x - state.ball.radius <= 18;
+      const outsideRight = state.ball.x + state.ball.radius >= field.width - 18;
+      if (outsideTop || outsideBottom) {
+        const isCorner = (outsideLeft || outsideRight) &&
+          (state.ball.y < field.goalTop || state.ball.y > field.goalBottom);
+        const restartTeam = state.lastTouch === "player" ? "cpu" : "player";
+        if (isCorner) {
+          startSetPiece(
+            "角球",
+            restartTeam,
+            outsideLeft ? 42 : field.width - 42,
+            outsideTop ? field.goalTop - 8 : field.goalBottom + 8
+          );
+        } else {
+          startSetPiece(
+            "边线球",
+            restartTeam,
+            clamp(state.ball.x, 70, field.width - 70),
+            outsideTop ? 32 : field.height - 32
+          );
+        }
+        return;
+      }
+
+      if (outsideLeft || outsideRight) {
+        state.ball.vx *= -0.94;
+        state.ball.x = clamp(state.ball.x, state.ball.radius + 18, field.width - state.ball.radius - 18);
+      }
+
+      const cornerX = state.ball.x < 56 || state.ball.x > field.width - 56;
+      const cornerY = state.ball.y < 56 || state.ball.y > field.height - 56;
+      const slowBall = Math.hypot(state.ball.vx, state.ball.vy) < 24;
+      if (cornerX && cornerY && slowBall) {
+        state.ballCornerHold += delta;
+        if (state.ballCornerHold >= 1.25) {
+          const onLeft = state.ball.x < field.width / 2;
+          const onTop = state.ball.y < field.height / 2;
+          state.ball.x = onLeft ? 68 : field.width - 68;
+          state.ball.y = onTop ? state.ball.radius + 18 : field.height - state.ball.radius - 18;
+          state.ball.vx = 0;
+          state.ball.vy = 0;
+          state.ballCornerHold = 0;
+          addFeed("角球区停球过久，足球已被移回边线。");
+        }
+      } else {
+        state.ballCornerHold = 0;
+      }
+    }
+
+    function afterGoal() {
+      resetPositions();
+    }
+
+    function finishMatch() {
+      state.running = false;
+      state.finished = true;
+      if (state.playerScore > state.cpuScore) {
+        setStatus("终场哨响：你赢了！");
+        addFeed("比赛结束，你取得胜利。");
+      } else if (state.playerScore < state.cpuScore) {
+        setStatus("终场哨响：AI 获胜。");
+        addFeed("比赛结束，AI 守住了优势。");
+      } else {
+        setStatus("终场哨响：双方战平。");
+        addFeed("比赛结束，双方握手言和。");
+      }
+    }
+
+    function update(delta) {
+      if (!state.running || state.finished) {
+        draw();
+        return;
+      }
+
+      if (state.setPiece) {
+        state.setPiece.elapsed += delta;
+        if (state.setPiece.team === "cpu" && state.setPiece.elapsed > 0.7) {
+          takeSetPiece();
+        }
+        draw();
+        return;
+      }
+
+      if (state.shootout) {
+        state.shootout.elapsed += delta;
+        if (state.shootout.animation) {
+          state.shootout.animation.elapsed += delta;
+          if (state.shootout.animation.elapsed >= state.shootout.animation.duration) {
+            resolvePenaltyAnimation();
+          }
+        } else if (state.shootout.turn === "cpu" && state.shootout.elapsed > 0.8) {
+          takePenalty("cpu");
+        }
+        draw();
+        return;
+      }
+
+      state.timer = Math.max(0, state.timer - delta);
+      for (const member of playerSquad().concat(cpuSquad())) {
+        member.kickCooldown = Math.max(0, member.kickCooldown - delta);
+        member.diveTimer = Math.max(0, (member.diveTimer || 0) - delta);
+      }
+      state.stealCooldown = Math.max(0, state.stealCooldown - delta);
+      state.ballFreeTimer = Math.max(0, state.ballFreeTimer - delta);
+      state.passCooldown = Math.max(0, state.passCooldown - delta);
+
+      handlePlayerMovement(delta);
+      handleTeammateMovement(delta);
+      handleCpuMovement(delta);
+      handleGoalkeeperMovement(state.playerGoalkeeper, 56, 1, delta);
+      handleGoalkeeperMovement(state.cpuGoalkeeper, field.width - 56, -1, delta);
+      for (const member of outfielders()) {
+        keepPlayerInBounds(member);
+        applyAntiCornerCamping(member);
+      }
+
+      // Keep outfielders from overlapping without awarding a foul/free-kick.
+      const squad = outfielders();
+      for (let i = 0; i < squad.length; i += 1) {
+        for (let j = i + 1; j < squad.length; j += 1) {
+          const a = squad[i];
+          const b = squad[j];
+          const gap = Math.hypot(a.x - b.x, a.y - b.y);
+          const minSeparation = a.radius + b.radius;
+          if (gap > 0 && gap < minSeparation) {
+            const overlap = (minSeparation - gap) * 0.5;
+            const nx = (a.x - b.x) / gap;
+            const ny = (a.y - b.y) / gap;
+            a.x += nx * overlap;
+            a.y += ny * overlap;
+            b.x -= nx * overlap;
+            b.y -= ny * overlap;
+            keepPlayerInBounds(a);
+            keepPlayerInBounds(b);
+          }
+        }
+      }
+
+      // Goalkeepers take priority: they can intercept a dribble/shot even if
+      // the ball is currently "possessed" by an attacker, preventing goals.
+      tryGoalkeeperIntercept(state.playerGoalkeeper);
+      tryGoalkeeperIntercept(state.cpuGoalkeeper);
+      cpuAttemptTackle(delta);
+
+      for (const member of outfielders()) {
+        tryAcquirePossession(member);
+      }
+      tryAcquirePossession(state.playerGoalkeeper);
+      tryAcquirePossession(state.cpuGoalkeeper);
+      updateCarriedBall();
+
+      // AI-controlled carriers (CPU and both goalkeepers) can't be steered by
+      // the user, so make them release/shoot the ball automatically after a
+      // short hold so play keeps moving.
+      if (state.possession && state.possession !== state.player) {
+        state.aiHoldTimer += delta;
+        const holder = state.possession;
+        const keeperHolding = isGoalkeeper(holder);
+        const releaseDelay = keeperHolding ? 0.45 : difficulty().cpuHold;
+        if (state.aiHoldTimer >= releaseDelay) {
+          if (keeperHolding) {
+            releaseGoalkeeperBall(holder);
+            state.aiHoldTimer = 0;
+          } else {
+            const cfg = difficulty();
+            const mate = teammateOf(holder);
+            if (hasShootingLane(holder)) {
+              // Aim at a spot inside the goal so shots can travel diagonally.
+              const aim = goalAimPoint(holder, cfg.aiShotSpread);
+              const power = clamp(distanceToOpponentGoal(holder) * 1.9, 420, 760);
+              kickBall(holder, power, aim, { shot: true });
+              state.aiHoldTimer = 0;
+            } else if (mate !== holder && state.aiHoldTimer >= releaseDelay * 3) {
+              // Stuck too far out for too long: switch the play to the
+              // supporting runner instead of blasting it away.
+              kickBall(holder, 340, { x: mate.x, y: mate.y });
+              state.aiHoldTimer = 0;
+            }
+            // Otherwise it simply keeps carrying the ball towards the goal.
+          }
+        }
+      } else {
+        state.aiHoldTimer = 0;
+      }
+
+      updateBall(delta);
+
+      if (state.finished) {
+        draw();
+        return;
+      }
+
+      if (state.timer <= 0) {
+        if (state.playerScore === state.cpuScore) {
+          startShootout();
+        } else {
+          finishMatch();
+        }
+      }
+
+      updateScoreboard();
+      draw();
+    }
+
+    function drawField() {
+      ctx.clearRect(0, 0, field.width, field.height);
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, field.width, field.height);
+
+      ctx.fillStyle = colors.panel;
+      ctx.fillRect(20, 20, field.width - 40, field.height - 40);
+
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(20, 20, field.width - 40, field.height - 40);
+
+      ctx.beginPath();
+      ctx.moveTo(field.width / 2, 20);
+      ctx.lineTo(field.width / 2, field.height - 20);
+      ctx.stroke();
+
+      ctx.fillStyle = colors.center;
+      ctx.beginPath();
+      ctx.arc(field.width / 2, field.height / 2, 72, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = colors.line;
+      ctx.beginPath();
+      ctx.arc(field.width / 2, field.height / 2, 72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      drawPenaltyArea(1);
+      drawPenaltyArea(-1);
+
+      draw3DGoal(34, field.goalTop, 24, field.goalBottom - field.goalTop, -1);
+      draw3DGoal(field.width - 58, field.goalTop, 24, field.goalBottom - field.goalTop, 1);
+    }
+
+    // Draws the penalty box, six-yard box, penalty spot and the D-arc for one
+    // end of the pitch. `side` is 1 for the right-hand (AI) goal, -1 for the
+    // left-hand (your) goal.
+    function drawPenaltyArea(side) {
+      const goalLine = side === 1 ? markings.goalLineRight : markings.goalLineLeft;
+      const midY = field.height / 2;
+
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 3;
+
+      // Penalty box.
+      const boxFront = goalLine - side * markings.boxDepth;
+      ctx.beginPath();
+      ctx.moveTo(goalLine, midY - markings.boxHalfHeight);
+      ctx.lineTo(boxFront, midY - markings.boxHalfHeight);
+      ctx.lineTo(boxFront, midY + markings.boxHalfHeight);
+      ctx.lineTo(goalLine, midY + markings.boxHalfHeight);
+      ctx.stroke();
+
+      // Six-yard box.
+      const sixFront = goalLine - side * markings.sixYardDepth;
+      ctx.beginPath();
+      ctx.moveTo(goalLine, midY - markings.sixYardHalfHeight);
+      ctx.lineTo(sixFront, midY - markings.sixYardHalfHeight);
+      ctx.lineTo(sixFront, midY + markings.sixYardHalfHeight);
+      ctx.lineTo(goalLine, midY + markings.sixYardHalfHeight);
+      ctx.stroke();
+
+      // Penalty spot.
+      const spotX = goalLine - side * markings.spotDistance;
+      ctx.fillStyle = colors.line;
+      ctx.beginPath();
+      ctx.arc(spotX, midY, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // The "D": only the part of the arc that sits outside the box.
+      const sweep = Math.acos(
+        clamp(Math.abs(boxFront - spotX) / markings.arcRadius, -1, 1)
+      );
+      ctx.beginPath();
+      if (side === 1) {
+        ctx.arc(spotX, midY, markings.arcRadius, Math.PI - sweep, Math.PI + sweep);
+      } else {
+        ctx.arc(spotX, midY, markings.arcRadius, -sweep, sweep);
+      }
+      ctx.stroke();
+
+      // Corner arcs at this end.
+      const cornerX = side === 1 ? field.width - 20 : 20;
+      for (const cornerY of [20, field.height - 20]) {
+        ctx.beginPath();
+        const start = cornerY === 20 ? (side === 1 ? Math.PI / 2 : 0) : (side === 1 ? Math.PI : -Math.PI / 2);
+        ctx.arc(cornerX, cornerY, 16, start, start + Math.PI / 2);
+        ctx.stroke();
+      }
+    }
+
+    // A small but properly proportioned human figure: head, jersey, shorts,
+    // arms and legs with a running gait. The overall silhouette still spans
+    // radius * 2.56 vertically, so the pitch and penalty-shootout scale that
+    // is derived from this figure stays correct.
+    //
+    // `pose` optionally describes a goalkeeper dive:
+    //   { dive: 0..1, angle: radians the body is rotated, lift: px off the ground }
+    // A dive lays the body out, straightens the legs and stretches both arms
+    // past the head towards the ball. It is purely cosmetic.
+    function drawPlayer(player, fill, trim, pose) {
+      const r = player.radius;
+      const x = player.x;
+      const y = player.y;
+      const dir = (player.facingX || 1) >= 0 ? 1 : -1;
+
+      const dive = pose && pose.dive ? clamp(pose.dive, 0, 1) : 0;
+      const diving = dive > 0.01;
+      const diveAngle = diving ? pose.angle || 0 : 0;
+      const lift = diving ? pose.lift || 0 : 0;
+
+      // Legs and arms swing more the faster the player is running. A diving
+      // keeper instead holds a fixed, stretched-out shape.
+      const speed = Math.hypot(player.vx || 0, player.vy || 0);
+      const gait = clamp(speed / 230, 0, 1);
+      const swing = diving ? 0.34 : Math.sin((x + y) * 0.075) * gait;
+
+      const headR = r * 0.36;
+      const headCY = y - r * 0.75;
+      const shoulderY = y - r * 0.28;
+      const jerseyBottom = y + r * 0.3;
+      const shortsBottom = y + r * 0.66;
+      const footY = y + r * 1.45;
+      const halfTorso = r * 0.42;
+      const legGap = r * 0.2;
+
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // The shadow stays flat on the pitch while the keeper is airborne, and
+      // stretches out underneath the extended body.
+      ctx.save();
+      ctx.globalAlpha = 0.28 * (1 - dive * 0.5);
+      ctx.fillStyle = colors.shadow;
+      ctx.beginPath();
+      ctx.ellipse(
+        x + Math.sin(diveAngle) * r * 0.55,
+        footY + 2 + lift * 0.35,
+        r * (0.6 + dive * 0.75),
+        r * 0.18,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      ctx.restore();
+
+      if (diving) {
+        // Rotate about the hips so the body pivots naturally, then lift it
+        // clear of the turf.
+        ctx.save();
+        ctx.translate(x, y + r * 0.4);
+        ctx.rotate(diveAngle);
+        ctx.translate(-x, -(y + r * 0.4));
+        ctx.translate(0, -lift);
+      }
+
+      // Legs: bare skin down to the socks, then boots.
+      for (const side of [-1, 1]) {
+        const step = swing * side * r * 0.42;
+        const hipX = x + side * legGap;
+        const footX = hipX + step;
+        const sockTopY = y + r * 1.02;
+
+        ctx.strokeStyle = colors.skin;
+        ctx.lineWidth = r * 0.27;
+        ctx.beginPath();
+        ctx.moveTo(hipX, y + r * 0.56);
+        ctx.lineTo(footX, sockTopY);
+        ctx.stroke();
+
+        ctx.strokeStyle = trim;
+        ctx.lineWidth = r * 0.25;
+        ctx.beginPath();
+        ctx.moveTo(footX, sockTopY);
+        ctx.lineTo(footX + step * 0.35, footY - r * 0.1);
+        ctx.stroke();
+
+        ctx.fillStyle = colors.boot;
+        ctx.beginPath();
+        ctx.ellipse(
+          footX + step * 0.35 + dir * r * 0.1,
+          footY - r * 0.04,
+          r * 0.24,
+          r * 0.13,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+        // Thin light rim so dark boots stay readable against dark socks.
+        ctx.strokeStyle = colors.ball;
+        ctx.lineWidth = Math.max(1, r * 0.05);
+        ctx.stroke();
+      }
+
+      // Shorts.
+      ctx.fillStyle = trim;
+      ctx.beginPath();
+      ctx.moveTo(x - halfTorso * 0.94, y + r * 0.16);
+      ctx.lineTo(x + halfTorso * 0.94, y + r * 0.16);
+      ctx.lineTo(x + halfTorso * 0.9, shortsBottom);
+      ctx.lineTo(x + legGap * 0.35, shortsBottom);
+      ctx.lineTo(x, y + r * 0.46);
+      ctx.lineTo(x - legGap * 0.35, shortsBottom);
+      ctx.lineTo(x - halfTorso * 0.9, shortsBottom);
+      ctx.closePath();
+      ctx.fill();
+
+      // Arms swing opposite to the legs. Diving, both arms stretch out past
+      // the head so the keeper reaches for the ball with gloved hands.
+      for (const side of [-1, 1]) {
+        const armSwing = -swing * side * r * 0.34;
+        const shoulderX = x + side * halfTorso * 0.82;
+        let handX;
+        let handY;
+        if (diving) {
+          handX = x + side * halfTorso * 0.62;
+          handY = headCY - headR - r * (0.25 + dive * 0.95);
+        } else {
+          handX = x + side * (halfTorso + r * 0.18) + armSwing;
+          handY = y + r * 0.34;
+        }
+        ctx.strokeStyle = colors.skin;
+        ctx.lineWidth = r * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(shoulderX, shoulderY + r * 0.06);
+        ctx.lineTo(handX, handY);
+        ctx.stroke();
+
+        if (diving) {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.arc(handX, handY, r * 0.17, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = trim;
+          ctx.lineWidth = Math.max(1, r * 0.06);
+          ctx.stroke();
+        }
+      }
+
+      // Jersey with sleeves and a collar.
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(x - halfTorso, shoulderY + r * 0.06);
+      ctx.quadraticCurveTo(x, shoulderY - r * 0.14, x + halfTorso, shoulderY + r * 0.06);
+      ctx.lineTo(x + halfTorso * 0.92, jerseyBottom);
+      ctx.lineTo(x - halfTorso * 0.92, jerseyBottom);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = Math.max(1, r * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(x - halfTorso * 0.99, shoulderY + r * 0.14);
+      ctx.lineTo(x - halfTorso * 0.62, shoulderY + r * 0.2);
+      ctx.moveTo(x + halfTorso * 0.99, shoulderY + r * 0.14);
+      ctx.lineTo(x + halfTorso * 0.62, shoulderY + r * 0.2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x, shoulderY + r * 0.02, r * 0.16, 0, Math.PI, false);
+      ctx.stroke();
+
+      // Neck.
+      ctx.strokeStyle = colors.skinShade;
+      ctx.lineWidth = r * 0.17;
+      ctx.beginPath();
+      ctx.moveTo(x, headCY + headR * 0.7);
+      ctx.lineTo(x, shoulderY);
+      ctx.stroke();
+
+      // Head, hair and the direction the player is looking.
+      ctx.fillStyle = colors.skin;
+      ctx.beginPath();
+      ctx.arc(x, headCY, headR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = colors.hair;
+      ctx.beginPath();
+      ctx.arc(x, headCY - headR * 0.14, headR * 0.98, Math.PI * 1.06, Math.PI * 1.94);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(x + dir * headR * 0.4, headCY + headR * 0.12, Math.max(1, headR * 0.16), 0, Math.PI * 2);
+      ctx.fill();
+
+      if (diving) {
+        ctx.restore();
+      }
+    }
+
+    function drawStyledBall(x, y, radius) {
+      ctx.fillStyle = colors.ball;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = colors.shadow;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, radius - 1, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = colors.ballAccent;
+      ctx.beginPath();
+      ctx.moveTo(x - radius, y - 2);
+      ctx.lineTo(x - 2, y - radius);
+      ctx.lineTo(x + 4, y - 2);
+      ctx.lineTo(x - 4, y + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = colors.ballAccent2;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y - radius);
+      ctx.lineTo(x + radius, y - 4);
+      ctx.lineTo(x + 5, y + 3);
+      ctx.lineTo(x - 1, y - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = colors.ballAccent;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - radius, y + 5);
+      ctx.lineTo(x - 3, y + radius);
+      ctx.lineTo(x + 5, y + 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Ring under the player you are currently steering.
+    function drawControlMarker(member) {
+      if (!member) {
+        return;
+      }
+      ctx.save();
+      ctx.strokeStyle = colors.playerTrim;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(
+        member.x,
+        member.y + member.radius * 1.5,
+        member.radius * 0.85,
+        member.radius * 0.34,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+      ctx.strokeStyle = colors.player;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBall() {
+      drawStyledBall(state.ball.x, state.ball.y, state.ball.radius);
+    }
+
+    function drawOverlay() {
+      if (state.running && !state.finished) {
+        return;
+      }
+
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--cp-overlay").trim();
+      ctx.fillRect(0, 0, field.width, field.height);
+      ctx.fillStyle = colors.text;
+      ctx.textAlign = "center";
+      ctx.font = 'bold 34px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(state.finished ? "比赛结束" : "准备开球", field.width / 2, field.height / 2 - 18);
+      ctx.font = '20px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(
+        state.finished ? "点击“重新开球”再来一局" : "点击“开始 / 暂停”进入比赛",
+        field.width / 2,
+        field.height / 2 + 22
+      );
+    }
+
+    function draw() {
+      drawStands();
+      ctx.save();
+      ctx.translate(arena.offsetX, arena.offsetY);
+      drawPitchScene();
+      ctx.restore();
+    }
+
+    function drawKeeper(keeper) {
+      const dive = keeperDiveProgress(keeper);
+      if (dive <= 0.01) {
+        drawPlayer(keeper, colors.keeper, colors.keeperTrim);
+        return;
+      }
+      // Keepers always lay out away from their own line, into the pitch.
+      const intoPitch = keeper === state.playerGoalkeeper ? 1 : -1;
+      drawPlayer(keeper, colors.keeper, colors.keeperTrim, {
+        dive,
+        angle: intoPitch * Math.PI * 0.46 * dive,
+        lift: keeper.radius * 0.5 * dive
+      });
+    }
+
+    function drawPitchScene() {
+      if (state.shootout) {
+        drawShootoutScene();
+        return;
+      }
+      drawField();
+      for (const member of state.playerTeam) {
+        drawPlayer(member, colors.player, colors.playerTrim);
+      }
+      for (const member of state.cpuTeam) {
+        drawPlayer(member, colors.cpu, colors.cpuTrim);
+      }
+      drawKeeper(state.playerGoalkeeper);
+      drawKeeper(state.cpuGoalkeeper);
+      drawControlMarker(state.player);
+      drawBall();
+      if (state.setPiece) {
+        ctx.strokeStyle = colors.goal;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(state.setPiece.x, state.setPiece.y, 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (state.shootout) {
+        ctx.fillStyle = colors.text;
+        ctx.textAlign = "center";
+        ctx.font = 'bold 25px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(
+          `点球大战 ${state.shootout.playerScore} - ${state.shootout.cpuScore}`,
+          field.width / 2,
+          58
+        );
+        ctx.font = '18px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(
+          state.shootout.turn === "player" ? "按空格主罚" : "AI 正在主罚",
+          field.width / 2,
+          88
+        );
+      }
+      drawOverlay();
+    }
+
+    function draw3DGoal(x, y, width, height, dirX = 1, dirY = 1, depthSize = 34) {
+      const depth = depthSize * dirX;
+      const depthY = depthSize * dirY;
+      ctx.save();
+      ctx.lineJoin = "round";
+
+      // Net mesh filling the goal mouth and its 3D depth.
+      ctx.strokeStyle = colors.goalNet;
+      ctx.lineWidth = 1;
+      const meshStep = 12;
+      for (let gx = x; gx <= x + width; gx += meshStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, y);
+        ctx.lineTo(gx + depth, y + depthY);
+        ctx.lineTo(gx + depth, y + height + depthY);
+        ctx.stroke();
+      }
+      for (let gy = y; gy <= y + height; gy += meshStep) {
+        ctx.beginPath();
+        ctx.moveTo(x, gy);
+        ctx.lineTo(x + depth, gy + depthY);
+        ctx.lineTo(x + width + depth, gy + depthY);
+        ctx.stroke();
+      }
+      // Back-of-net mesh.
+      for (let gx = x; gx <= x + width; gx += meshStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx + depth, y + depthY);
+        ctx.lineTo(gx + depth, y + height + depthY);
+        ctx.stroke();
+      }
+
+      // White posts and crossbar.
+      ctx.strokeStyle = colors.goal;
+      ctx.lineWidth = 9;
+      ctx.strokeRect(x, y, width, height);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + depth, y + depthY);
+      ctx.moveTo(x + width, y);
+      ctx.lineTo(x + width + depth, y + depthY);
+      ctx.moveTo(x + width, y + height);
+      ctx.lineTo(x + width + depth, y + height + depthY);
+      ctx.moveTo(x, y + height);
+      ctx.lineTo(x + depth, y + height + depthY);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x + depth, y + depthY, width, height);
+      ctx.restore();
+    }
+
+    // Deterministic crowd layout so spectators do not flicker between frames.
+    const crowdSeats = (() => {
+      let seed = 20260101;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+      const seats = [];
+      const bandX = arena.offsetX;
+      const bandY = arena.offsetY;
+      const addBand = (x0, y0, x1, y1) => {
+        for (let sy = y0; sy < y1; sy += 11) {
+          for (let sx = x0; sx < x1; sx += 11) {
+            seats.push({
+              x: sx + rand() * 4,
+              y: sy + rand() * 4,
+              tone: rand()
+            });
+          }
+        }
+      };
+      addBand(6, 6, canvas.width - 6, bandY - 8);
+      addBand(6, bandY + field.height + 8, canvas.width - 6, canvas.height - 6);
+      addBand(6, bandY - 8, bandX - 8, bandY + field.height + 8);
+      addBand(bandX + field.width + 8, bandY - 8, canvas.width - 6, bandY + field.height + 8);
+      return seats;
+    })();
+
+    function drawStands() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = colors.standAlt;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Tiered terraces stepping down toward the pitch.
+      const tiers = 4;
+      for (let i = 0; i < tiers; i += 1) {
+        const inset = (i * Math.min(arena.offsetX, arena.offsetY)) / tiers;
+        ctx.fillStyle = i % 2 === 0 ? colors.stand : colors.standAlt;
+        ctx.fillRect(
+          inset,
+          inset,
+          canvas.width - inset * 2,
+          canvas.height - inset * 2
+        );
+      }
+
+      // Spectators.
+      for (const seat of crowdSeats) {
+        ctx.fillStyle = seat.tone > 0.66
+          ? colors.crowd
+          : seat.tone > 0.33
+            ? colors.crowdAlt
+            : colors.crowdCool;
+        ctx.globalAlpha = 0.5 + seat.tone * 0.5;
+        ctx.beginPath();
+        ctx.arc(seat.x, seat.y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Perimeter wall around the pitch.
+      ctx.strokeStyle = colors.goal;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(
+        arena.offsetX - 8,
+        arena.offsetY - 8,
+        field.width + 16,
+        field.height + 16
+      );
+    }
+
+    function drawShootoutScene() {
+      ctx.clearRect(0, 0, field.width, field.height);
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, field.width, field.height);
+      ctx.fillStyle = colors.panel;
+      ctx.fillRect(22, 22, field.width - 44, field.height - 44);
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(22, 22, field.width - 44, field.height - 44);
+
+      ctx.fillStyle = colors.text;
+      ctx.textAlign = "center";
+      ctx.font = 'bold 30px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(`点球大战 ${state.shootout.playerScore} - ${state.shootout.cpuScore}`, field.width / 2, 62);
+      ctx.font = '18px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(
+        state.shootout.turn === "player"
+          ? "你主罚：方向键瞄准，空格射门"
+          : "AI 主罚：方向键控制守门员扑救方向",
+        field.width / 2,
+        94
+      );
+
+      // Real football proportions: the goal is 7.32m x 2.44m and a player is
+      // about 1.8m tall. drawPlayer renders a figure roughly radius * 2.56 tall,
+      // so the goal is sized directly from the keeper's on-screen height.
+      const keeperRadius = 24;
+      const shooterRadius = 25;
+      const figureHeight = keeperRadius * 2.56;
+      const goalWidth = Math.round((figureHeight * 7.32) / 1.8);
+      const goalHeight = Math.round((figureHeight * 2.44) / 1.8);
+      const goalX = (field.width - goalWidth) / 2;
+      const goalTop = 168;
+      const goalCenterX = goalX + goalWidth / 2;
+      // Viewed head-on from behind the penalty spot, so the net must recede
+      // upwards (away from the shooter) instead of towards the camera.
+      draw3DGoal(goalX, goalTop, goalWidth, goalHeight, 0.34, -1, 30);
+
+      // Aim ranges are derived from the goal mouth so they stay in proportion.
+      const aimRangeX = goalWidth / 2 - state.ball.radius;
+      const aimRangeY = goalHeight / 2 - state.ball.radius;
+      const diveRangeX = goalWidth / 2 - keeperRadius * 0.6;
+      const diveRangeY = goalHeight / 2;
+
+      const animation = state.shootout.animation;
+      const shotX = goalCenterX +
+        (animation ? animation.shootX : state.shootout.aimX) * aimRangeX;
+      const shotY = goalTop + goalHeight / 2 +
+        (animation ? animation.shootY : state.shootout.aimY) * aimRangeY;
+      const animationProgress = animation
+        ? clamp(animation.elapsed / animation.duration, 0, 1)
+        : 0;
+      const diveProgress = animation ? Math.min(1, animationProgress * 1.35) : 0;
+      const keeperAimX = animation && animation.team === "cpu"
+        ? state.shootout.keeperAimX
+        : animation
+          ? animation.keeperX
+          : state.shootout.keeperAimX;
+      const keeperAimY = animation && animation.team === "cpu"
+        ? state.shootout.keeperAimY
+        : animation
+          ? animation.keeperY
+          : state.shootout.keeperAimY;
+      const keeper = {
+        x: goalCenterX + (keeperAimX || 0) * diveRangeX * diveProgress,
+        y: goalTop + goalHeight - keeperRadius * 1.45 +
+          (keeperAimY || 0) * diveRangeY * diveProgress,
+        radius: keeperRadius,
+        facingX: 0,
+        facingY: 1
+      };
+      const shooter = {
+        x: goalCenterX,
+        y: 430,
+        radius: shooterRadius,
+        facingX: 0,
+        facingY: -1
+      };
+      drawPlayer(shooter, colors.player, colors.playerTrim);
+      // The keeper genuinely throws itself sideways rather than sliding along
+      // the line: the body rotates towards the chosen corner and lifts off.
+      const diveSide = clamp(keeperAimX || 0, -1, 1);
+      const diveHigh = Math.max(0, -(keeperAimY || 0));
+      const diveAmount = diveProgress * clamp(Math.abs(diveSide) * 1.3 + diveHigh * 0.7, 0, 1);
+      drawPlayer(keeper, colors.keeper, colors.keeperTrim, {
+        dive: diveAmount,
+        angle: diveProgress * Math.PI * 0.46 * diveSide,
+        lift: diveProgress * keeperRadius * (0.35 + diveHigh * 0.8)
+      });
+
+      let ballX = shooter.x;
+      let ballY = shooter.y - 32;
+      if (animation) {
+        ballX = shooter.x + (shotX - shooter.x) * animationProgress;
+        ballY = shooter.y - 32 + (shotY - (shooter.y - 32)) * animationProgress;
+      }
+      drawStyledBall(ballX, ballY, state.ball.radius);
+
+      const targetX = state.shootout.turn === "player"
+        ? shotX
+        : goalCenterX + state.shootout.keeperAimX * aimRangeX;
+      const targetY = state.shootout.turn === "player"
+        ? shotY
+        : goalTop + goalHeight / 2 + state.shootout.keeperAimY * aimRangeY;
+      ctx.strokeStyle = colors.ballAccent;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, 18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function loop(timestamp) {
+      if (!state.lastTime) {
+        state.lastTime = timestamp;
+      }
+      const delta = Math.min(0.03, (timestamp - state.lastTime) / 1000);
+      state.lastTime = timestamp;
+      update(delta);
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      const key = event.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d", "c", "x", "v"].includes(key)) {
+        event.preventDefault();
+      }
+      keys.add(key);
+      if (state.shootout && state.running && !state.finished) {
+        const aimStep = 0.22;
+        if (state.shootout.turn === "player") {
+          if (key === "arrowleft" || key === "a") state.shootout.aimX = clamp(state.shootout.aimX - aimStep, -1, 1);
+          if (key === "arrowright" || key === "d") state.shootout.aimX = clamp(state.shootout.aimX + aimStep, -1, 1);
+          if (key === "arrowup" || key === "w") state.shootout.aimY = clamp(state.shootout.aimY - aimStep, -1, 1);
+          if (key === "arrowdown" || key === "s") state.shootout.aimY = clamp(state.shootout.aimY + aimStep, -1, 1);
+        } else {
+          if (key === "arrowleft" || key === "a") state.shootout.keeperAimX = clamp(state.shootout.keeperAimX - aimStep, -1, 1);
+          if (key === "arrowright" || key === "d") state.shootout.keeperAimX = clamp(state.shootout.keeperAimX + aimStep, -1, 1);
+          if (key === "arrowup" || key === "w") state.shootout.keeperAimY = clamp(state.shootout.keeperAimY - aimStep, -1, 1);
+          if (key === "arrowdown" || key === "s") state.shootout.keeperAimY = clamp(state.shootout.keeperAimY + aimStep, -1, 1);
+        }
+      }
+      if (key === "c" && state.running && !state.finished && !state.shootout && !state.setPiece) {
+        stealBall();
+      }
+      if (key === "x" && state.running && !state.finished && !state.shootout && !state.setPiece) {
+        passBall();
+      }
+      // Manually cycle control when your team is not on the ball.
+      if (key === "v" && state.running && !state.finished && !state.shootout && !state.setPiece) {
+        if (!state.playerTeam.includes(state.possession)) {
+          setControlledPlayer(teammateOf(state.player));
+          setStatus("已切换控制球员。");
+        }
+      }
+      if (key === " " && state.running && !state.finished) {
+        if (state.shootout) {
+          if (state.shootout.turn === "player") {
+            takePenalty("player");
+          }
+        } else if (state.setPiece) {
+          const pieceType = state.setPiece.type;
+          if (state.setPiece.team === "player" && takeSetPiece()) {
+            addFeed(`你主罚了${pieceType}。`);
+          }
+        } else if (kickBall(state.player, 240, null, { shot: true })) {
+          const accuracy = Math.round(shotAccuracy(state.player) * 100);
+          addFeed(`你完成了一脚射门（把握 ${accuracy}%）。`);
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      keys.delete(event.key.toLowerCase());
+    });
+
+    startButton.addEventListener("click", () => {
+      if (state.finished) {
+        resetGame();
+      }
+      state.running = !state.running;
+      setStatus(state.running ? "比赛进行中，冲向右侧球门！" : "比赛已暂停。");
+      if (state.running) {
+        addFeed("比赛节奏提升，双方继续争夺球权。");
+      }
+    });
+
+    resetButton.addEventListener("click", () => {
+      state.running = false;
+      resetGame();
+    });
+
+    difficultySelect.addEventListener("change", () => {
+      state.running = false;
+      resetGame();
+      addFeed(`难度已设置为「${difficulty().label}」，比赛已重置。`);
+      setStatus(`难度：${difficulty().label}。点击“开始 / 暂停”开球。`);
+    });
+
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
