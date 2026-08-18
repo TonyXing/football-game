@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>迷你足球对决</title>
   <script>
     (() => {
@@ -223,6 +223,119 @@
       gap: 20px;
     }
 
+    /* On-screen controls for touch devices (iPad, phones). Hidden until the
+       page detects a coarse pointer, or the user turns them on manually. */
+    .touch-controls {
+      display: none;
+      margin-top: 16px;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.touch-mode .touch-controls {
+      display: flex;
+    }
+
+    .joystick {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--cp-surface-soft);
+      border: 1px solid var(--cp-border);
+      box-shadow: inset 0 0 0 1px var(--cp-sheen);
+      touch-action: none;
+    }
+
+    .joystick-ring {
+      position: absolute;
+      inset: 18%;
+      border-radius: 50%;
+      border: 1px dashed var(--cp-border-strong);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .joystick-nub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 64px;
+      height: 64px;
+      margin: -32px 0 0 -32px;
+      border-radius: 50%;
+      background: var(--cp-accent);
+      opacity: 0.85;
+      pointer-events: none;
+      transition: transform 0.06s linear;
+    }
+
+    .joystick-hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--cp-text-soft);
+      pointer-events: none;
+    }
+
+    .touch-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      flex: 1 1 auto;
+      max-width: 300px;
+    }
+
+    .touch-btn {
+      min-height: 66px;
+      padding: 0 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border-radius: 0.625rem;
+      border: 1px solid var(--cp-border-strong);
+      background: var(--cp-surface);
+      color: var(--cp-text);
+      cursor: pointer;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .touch-btn.shoot {
+      background: var(--cp-accent);
+      border-color: var(--cp-accent);
+      color: var(--cp-accent-fg);
+    }
+
+    .touch-btn.is-active {
+      transform: scale(0.95);
+      background: var(--cp-highlight);
+    }
+
+    .touch-btn.shoot.is-active {
+      background: var(--cp-accent-hover);
+    }
+
+    @media (max-width: 620px) {
+      .touch-controls {
+        flex-direction: column;
+      }
+
+      .touch-buttons {
+        max-width: none;
+        width: 100%;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
     .panel {
       padding: 18px;
     }
@@ -303,7 +416,7 @@
       <div>
         <p class="subtle">单文件 HTML 足球小游戏</p>
         <h1>迷你足球对决</h1>
-        <p>用键盘控球、射门，在 60 秒内比 AI 打进更多进球。</p>
+        <p>用键盘或触屏摇杆控球、射门，在 60 秒内比 AI 打进更多进球。</p>
       </div>
       <div class="controls">
         <label class="difficulty" for="difficultySelect">
@@ -338,6 +451,20 @@
         </div>
 
         <canvas id="pitch" width="1060" height="660" aria-label="足球比赛场地"></canvas>
+
+        <div id="touchControls" class="touch-controls">
+          <div id="joystick" class="joystick" aria-label="移动摇杆">
+            <div class="joystick-ring"></div>
+            <div id="joystickNub" class="joystick-nub"></div>
+            <span class="joystick-hint">移动</span>
+          </div>
+          <div class="touch-buttons">
+            <button type="button" class="touch-btn shoot" data-key=" ">射门</button>
+            <button type="button" class="touch-btn" data-key="x">传球</button>
+            <button type="button" class="touch-btn" data-key="c">抢断</button>
+            <button type="button" class="touch-btn" data-key="v">换人</button>
+          </div>
+        </div>
       </div>
 
       <aside class="sidebar">
@@ -352,6 +479,7 @@
             <li>定位球：轮到你时按空格主罚，AI 会自动开球。</li>
             <li>开始 / 暂停：随时切换比赛状态。</li>
             <li>60 秒结束时进球多的一方获胜，比分相同则进入点球大战。</li>
+            <li>iPad / 手机：屏幕下方会自动出现摇杆和按钮，用手指即可操作。</li>
           </ul>
         </section>
 
@@ -2220,10 +2348,15 @@
       ctx.font = 'bold 30px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.fillText(`点球大战 ${state.shootout.playerScore} - ${state.shootout.cpuScore}`, field.width / 2, 62);
       ctx.font = '18px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif';
+      const touchMode = document.body.classList.contains("touch-mode");
       ctx.fillText(
         state.shootout.turn === "player"
-          ? "你主罚：方向键瞄准，空格射门"
-          : "AI 主罚：方向键控制守门员扑救方向",
+          ? touchMode
+            ? "你主罚：摇杆瞄准，点“射门”出脚"
+            : "你主罚：方向键瞄准，空格射门"
+          : touchMode
+            ? "AI 主罚：用摇杆控制守门员扑救方向"
+            : "AI 主罚：方向键控制守门员扑救方向",
         field.width / 2,
         94
       );
@@ -2327,11 +2460,9 @@
       requestAnimationFrame(loop);
     }
 
-    window.addEventListener("keydown", (event) => {
-      const key = event.key.toLowerCase();
-      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d", "c", "x", "v"].includes(key)) {
-        event.preventDefault();
-      }
+    // Both the physical keyboard and the on-screen touch pad funnel through
+    // pressKey/releaseKey, so touch devices get exactly the same behaviour.
+    function pressKey(key) {
       keys.add(key);
       if (state.shootout && state.running && !state.finished) {
         const aimStep = 0.22;
@@ -2375,11 +2506,165 @@
           addFeed(`你完成了一脚射门（把握 ${accuracy}%）。`);
         }
       }
+    }
+
+    function releaseKey(key) {
+      keys.delete(key);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      const key = event.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d", "c", "x", "v"].includes(key)) {
+        event.preventDefault();
+      }
+      pressKey(key);
     });
 
     window.addEventListener("keyup", (event) => {
-      keys.delete(event.key.toLowerCase());
+      releaseKey(event.key.toLowerCase());
     });
+
+    // ---- Touch controls (iPad / phones) -------------------------------------
+    const touchControls = document.getElementById("touchControls");
+    const joystick = document.getElementById("joystick");
+    const joystickNub = document.getElementById("joystickNub");
+
+    function enableTouchMode() {
+      if (!document.body.classList.contains("touch-mode")) {
+        document.body.classList.add("touch-mode");
+      }
+    }
+
+    const forcedTouch = new URLSearchParams(window.location.search).get("touch");
+    if (forcedTouch === "1") {
+      enableTouchMode();
+    } else if (forcedTouch !== "0") {
+      // maxTouchPoints alone is unreliable (touchscreen laptops report it too),
+      // so require a device that has no mouse-like pointer at all.
+      const touchOnly =
+        window.matchMedia &&
+        (window.matchMedia("(hover: none) and (pointer: coarse)").matches ||
+          (navigator.maxTouchPoints > 0 && !window.matchMedia("(any-pointer: fine)").matches));
+      if (touchOnly) {
+        enableTouchMode();
+      }
+      // Safety net for devices that mis-report their pointer type: the first
+      // real finger touch turns the controls on.
+      window.addEventListener("touchstart", enableTouchMode, { once: true, passive: true });
+    }
+
+    // Which direction keys the stick is currently holding down.
+    let stickKeys = [];
+    let stickRepeat = 0;
+
+    function setStickKeys(next) {
+      for (const key of stickKeys) {
+        if (!next.includes(key)) releaseKey(key);
+      }
+      for (const key of next) {
+        if (!stickKeys.includes(key)) pressKey(key);
+      }
+      stickKeys = next;
+    }
+
+    function updateStick(event) {
+      const rect = joystick.getBoundingClientRect();
+      const radius = rect.width / 2;
+      let dx = event.clientX - (rect.left + radius);
+      let dy = event.clientY - (rect.top + radius);
+      const distance = Math.hypot(dx, dy);
+      const limit = radius * 0.62;
+      if (distance > limit && distance > 0) {
+        dx = (dx / distance) * limit;
+        dy = (dy / distance) * limit;
+      }
+      joystickNub.style.transform = `translate(${dx}px, ${dy}px)`;
+
+      const nx = dx / limit;
+      const ny = dy / limit;
+      const deadzone = 0.34;
+      const next = [];
+      if (ny < -deadzone) next.push("w");
+      if (ny > deadzone) next.push("s");
+      if (nx < -deadzone) next.push("a");
+      if (nx > deadzone) next.push("d");
+      setStickKeys(next);
+    }
+
+    function releaseStick() {
+      setStickKeys([]);
+      joystickNub.style.transform = "translate(0px, 0px)";
+      if (stickRepeat) {
+        clearInterval(stickRepeat);
+        stickRepeat = 0;
+      }
+    }
+
+    if (joystick) {
+      joystick.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        enableTouchMode();
+        joystick.setPointerCapture(event.pointerId);
+        updateStick(event);
+        if (!stickRepeat) {
+          // Penalty aiming advances one step per key press, so holding a
+          // direction needs to repeat. Movement ignores the repeats.
+          stickRepeat = setInterval(() => {
+            if (state.shootout) {
+              for (const key of stickKeys) pressKey(key);
+            }
+          }, 190);
+        }
+      });
+
+      joystick.addEventListener("pointermove", (event) => {
+        if (!joystick.hasPointerCapture(event.pointerId)) return;
+        event.preventDefault();
+        updateStick(event);
+      });
+
+      for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+        joystick.addEventListener(type, (event) => {
+          if (!joystick.hasPointerCapture(event.pointerId)) return;
+          event.preventDefault();
+          joystick.releasePointerCapture(event.pointerId);
+          releaseStick();
+        });
+      }
+    }
+
+    if (touchControls) {
+      for (const button of touchControls.querySelectorAll(".touch-btn")) {
+        const key = button.dataset.key;
+        button.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          enableTouchMode();
+          button.classList.add("is-active");
+          pressKey(key);
+        });
+        const stop = (event) => {
+          event.preventDefault();
+          button.classList.remove("is-active");
+          releaseKey(key);
+        };
+        for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+          button.addEventListener(type, stop);
+        }
+        // Stop iOS from firing a synthetic click and re-triggering the action.
+        button.addEventListener("click", (event) => event.preventDefault());
+      }
+    }
+
+    // Keep the page itself from scrolling or zooming while playing on a tablet.
+    document.addEventListener(
+      "touchmove",
+      (event) => {
+        if (event.target.closest && event.target.closest(".touch-controls, canvas")) {
+          event.preventDefault();
+        }
+      },
+      { passive: false }
+    );
 
     startButton.addEventListener("click", () => {
       if (state.finished) {
